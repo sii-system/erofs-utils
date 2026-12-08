@@ -570,12 +570,10 @@ static int erofs_verify_inode_data(struct erofs_inode *inode, int outfd,
 					remain -= chunk;
 				}
 			}
-			if (outfd >= 0) {
-				ret = lseek(outfd, map.m_llen, SEEK_CUR);
-				if (ret < 0) {
-					ret = -errno;
-					goto out;
-				}
+			/* lseek returns an off_t, which can exceed the range of int. */
+			if (outfd >= 0 && lseek(outfd, map.m_llen, SEEK_CUR) == (off_t)-1) {
+				ret = -errno;
+				goto out;
 			}
 			continue;
 		}
