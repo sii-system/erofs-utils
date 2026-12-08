@@ -1089,6 +1089,13 @@ static int erofsfsck_check_inode(erofs_nid_t pnid, erofs_nid_t nid)
 	if (ret && ret != -ECANCELED)
 		goto out;
 
+	/* lchown can clear security.capability.  Set attributes before xattrs
+	 * on nondirectories.  Keep directory permissions deferred until after
+	 * extraction of their children.
+	 */
+	if (!ret && !S_ISDIR(inode.i_mode) && !erofs_is_packed_inode(&inode))
+		erofsfsck_set_attributes(&inode, fsckcfg.extract_path);
+
 	if (fsckcfg.check_decomp && fsckcfg.dump_xattrs) {
 		ret = erofsfsck_dump_xattrs(&inode);
 		if (ret)
@@ -1114,7 +1121,7 @@ static int erofsfsck_check_inode(erofs_nid_t pnid, erofs_nid_t nid)
 		--fsckcfg.dirstack.top;
 	}
 
-	if (!ret && !erofs_is_packed_inode(&inode))
+	if (!ret && S_ISDIR(inode.i_mode) && !erofs_is_packed_inode(&inode))
 		erofsfsck_set_attributes(&inode, fsckcfg.extract_path);
 
 	if (ret == -ECANCELED)
